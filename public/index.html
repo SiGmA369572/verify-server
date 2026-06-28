@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoLeaks × Weryfikacja</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0a0a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Baner jako tło */
+    .bg {
+      position: fixed;
+      inset: 0;
+      background-image: url('https://i.imgur.com/GOdju1q.jpeg');
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.25) blur(2px);
+      z-index: 0;
+    }
+
+    /* Matrix rain canvas */
+    canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.15;
+    }
+
+    /* Karta weryfikacji */
+    .card {
+      position: relative;
+      z-index: 10;
+      background: rgba(10, 10, 10, 0.85);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 420px;
+      text-align: center;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
+    }
+
+    .logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      display: block;
+      border: 2px solid rgba(255,255,255,0.1);
+    }
+
+    .server-name {
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .tagline {
+      font-size: 13px;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 32px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Stan domyślny */
+    .state { display: none; }
+    .state.active { display: block; }
+
+    /* Przycisk Verify */
+    .btn-verify {
+      display: inline-block;
+      width: 100%;
+      padding: 14px 0;
+      background: linear-gradient(135deg, #5865F2, #4752c4);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-verify:hover {
+      background: linear-gradient(135deg, #6d78f5, #5865F2);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(88,101,242,0.4);
+    }
+
+    .btn-verify:active { transform: translateY(0); }
+
+    /* Discord logo przed tekstem */
+    .btn-verify::before {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.032.055a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z'/%3E%3C/svg%3E") center/contain no-repeat;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    /* Sukces */
+    .success-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .success-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #2ecc71;
+      margin-bottom: 8px;
+    }
+
+    .success-text {
+      font-size: 14px;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.6;
+    }
+
+    .username {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Błąd */
+    .error-icon { font-size: 48px; margin-bottom: 16px; }
+    .error-title { font-size: 20px; font-weight: 800; color: #e74c3c; margin-bottom: 8px; }
+    .error-text { font-size: 14px; color: rgba(255,255,255,0.5); line-height: 1.6; margin-bottom: 24px; }
+
+    .btn-retry {
+      display: inline-block;
+      padding: 12px 32px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .btn-retry:hover { background: rgba(255,255,255,0.15); }
+
+    .footer {
+      position: fixed;
+      bottom: 20px;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.2);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg"></div>
+<canvas id="matrix"></canvas>
+
+<div class="card">
+  <img class="logo" src="https://i.imgur.com/GOdju1q.jpeg" alt="Logo" />
+  <div class="server-name">EchoLeaks</div>
+  <div class="tagline">Szybko, tanio i bezpiecznie.</div>
+
+  <!-- Stan: domyślny (weryfikacja) -->
+  <div class="state" id="state-default">
+    <a class="btn-verify" href="/verify">Zweryfikuj się</a>
+  </div>
+
+  <!-- Stan: sukces -->
+  <div class="state" id="state-success">
+    <div class="success-icon">✅</div>
+    <div class="success-title">Zweryfikowano!</div>
+    <div class="success-text">Witaj, <span class="username" id="username-display"></span>!<br>Masz teraz pełny dostęp do serwera.</div>
+  </div>
+
+  <!-- Stan: błąd -->
+  <div class="state" id="state-error">
+    <div class="error-icon">❌</div>
+    <div class="error-title">Coś poszło nie tak</div>
+    <div class="error-text">Weryfikacja nie powiodła się.<br>Spróbuj ponownie lub skontaktuj się z administracją.</div>
+    <a class="btn-retry" href="/">Spróbuj ponownie</a>
+  </div>
+</div>
+
+<div class="footer">© 2026 EchoLeaks × Weryfikacja</div>
+
+<script>
+  // ── Obsługa stanów ──────────────────────────────────────────────────────────
+  const params = new URLSearchParams(window.location.search);
+
+  function showState(id) {
+    document.querySelectorAll('.state').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  if (params.get('verified') === '1') {
+    const user = decodeURIComponent(params.get('user') || 'użytkowniku');
+    document.getElementById('username-display').textContent = user;
+    showState('state-success');
+  } else if (params.get('error')) {
+    showState('state-error');
+  } else {
+    showState('state-default');
+  }
+
+  // ── Matrix rain ─────────────────────────────────────────────────────────────
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
+  const fontSize = 13;
+  const cols = Math.floor(canvas.width / fontSize);
+  const drops = Array(cols).fill(1);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `${fontSize}px monospace`;
+
+    drops.forEach((y, i) => {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(char, i * fontSize, y * fontSize);
+      if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    });
+  }
+
+  setInterval(drawMatrix, 45);
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+</script>
+</body>
+</html>
